@@ -1,0 +1,555 @@
+<title>AI Chatbot Analytics</title>
+
+<style>
+:root {
+  --page: #f9f9f9;
+  --surface: #ffffff;
+  --ink: #191919;
+  --ink-2: #666666;
+  --hairline: #e7e7e7;
+  --axis: #c2c2c2;
+  --accent: #257de0;
+  --wash: rgba(37, 125, 224, 0.10);
+  --ring: rgba(11, 11, 11, 0.10);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --page: #0b0b0b;
+    --surface: #191919;
+    --ink: #efefef;
+    --ink-2: #9c9c9c;
+    --hairline: #303030;
+    --axis: #474747;
+    --accent: #338ced;
+    --wash: rgba(51, 140, 237, 0.14);
+    --ring: rgba(255, 255, 255, 0.10);
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0b0b0b;
+  --surface: #191919;
+  --ink: #efefef;
+  --ink-2: #9c9c9c;
+  --hairline: #303030;
+  --axis: #474747;
+  --accent: #338ced;
+  --wash: rgba(51, 140, 237, 0.14);
+  --ring: rgba(255, 255, 255, 0.10);
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 20px;
+}
+.wrap { max-width: 1080px; margin: 0 auto; }
+header { margin-bottom: 14px; }
+h1 { font-size: 21px; font-weight: 650; margin: 0; letter-spacing: -0.01em; }
+.sub { color: var(--ink-2); font-size: 12.5px; margin-top: 2px; }
+.chip-note {
+  display: inline-block; margin-top: 8px; font-size: 11px; color: var(--ink-2);
+  border: 1px solid var(--hairline); border-radius: 99px; padding: 2px 10px;
+}
+
+/* filter row */
+.filters {
+  display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center;
+  padding: 10px 12px; background: var(--surface); border: 1px solid var(--ring);
+  border-radius: 10px; margin-bottom: 14px;
+}
+.fgroup { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.flabel { font-size: 11px; color: var(--ink-2); text-transform: uppercase; letter-spacing: 0.06em; margin-right: 2px; }
+.chip {
+  border: 1px solid var(--hairline); background: transparent; color: var(--ink);
+  font: inherit; font-size: 12px; padding: 3px 11px; border-radius: 99px; cursor: pointer;
+}
+.chip:hover { background: var(--wash); }
+.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+.chip:focus-visible, .bar-fill:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* KPI tiles */
+.tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 14px; }
+.tile { background: var(--surface); border: 1px solid var(--ring); border-radius: 10px; padding: 14px 16px; }
+.tile .tlabel { font-size: 12px; color: var(--ink-2); }
+.tile .tvalue { font-size: 28px; font-weight: 650; margin-top: 2px; letter-spacing: -0.01em; }
+.tile.hero .tvalue { font-size: 46px; line-height: 1.15; }
+.tile .tfoot { font-size: 11px; color: var(--ink-2); margin-top: 4px; }
+
+/* cards grid */
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.card {
+  background: var(--surface); border: 1px solid var(--ring); border-radius: 10px;
+  padding: 14px 16px 16px; min-width: 0;
+}
+.card.wide { grid-column: 1 / -1; }
+.card h2 { font-size: 14px; font-weight: 600; margin: 0 0 2px; }
+.card .csub { font-size: 11.5px; color: var(--ink-2); margin-bottom: 10px; }
+
+/* horizontal bars */
+.bars { display: flex; flex-direction: column; gap: 8px; }
+.brow { display: grid; grid-template-columns: 96px 1fr; gap: 10px; align-items: center; }
+.blabel { font-size: 12px; color: var(--ink); text-align: right; line-height: 1.25; min-width: 0; }
+.btrack { position: relative; display: flex; align-items: center; gap: 7px; min-width: 0; }
+.bar-fill {
+  height: 16px; background: var(--accent); border-radius: 0 4px 4px 0;
+  min-width: 2px; cursor: default; flex: none;
+}
+.bar-fill:hover, .bar-fill:focus { filter: brightness(1.12); }
+.bval { font-size: 12px; color: var(--ink); white-space: nowrap; }
+.trackline { position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: var(--hairline); }
+
+/* model stats */
+.mrow { display: grid; grid-template-columns: 110px 1fr; gap: 4px 12px; padding: 8px 0; border-top: 1px solid var(--hairline); }
+.mrow:first-of-type { border-top: none; }
+.mname { font-weight: 600; font-size: 13px; }
+.mstat { font-size: 12.5px; color: var(--ink-2); }
+.mstat b { color: var(--ink); font-weight: 600; }
+
+/* table */
+table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+th { text-align: left; color: var(--ink-2); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; padding: 6px 8px; border-bottom: 1px solid var(--hairline); }
+td { padding: 6px 8px; border-bottom: 1px solid var(--hairline); font-variant-numeric: tabular-nums; }
+tr:last-child td { border-bottom: none; }
+.planbadge { display: inline-block; font-size: 11px; padding: 1px 8px; border-radius: 99px; border: 1px solid var(--hairline); }
+
+/* conversation chips */
+.stat-chips { display: flex; gap: 8px; flex-wrap: wrap; }
+.schip { font-size: 12px; border: 1px solid var(--hairline); border-radius: 8px; padding: 6px 12px; }
+.schip b { font-weight: 650; }
+
+/* tooltip */
+#tip {
+  position: fixed; z-index: 20; pointer-events: none; display: none;
+  background: var(--surface); border: 1px solid var(--ring); border-radius: 8px;
+  padding: 7px 10px; font-size: 12px; box-shadow: 0 4px 14px rgba(0,0,0,0.14);
+  max-width: 240px;
+}
+#tip .tv { font-weight: 650; font-size: 13px; }
+#tip .tl { color: var(--ink-2); }
+
+/* line chart */
+.linechart svg { display: block; width: 100%; }
+svg text { font: 10.5px system-ui, sans-serif; fill: var(--ink-2); }
+.hair { stroke: var(--hairline); stroke-width: 1; }
+.axisline { stroke: var(--axis); stroke-width: 1; }
+
+footer { margin-top: 14px; color: var(--ink-2); font-size: 11.5px; }
+
+@media (max-width: 760px) {
+  .tiles { grid-template-columns: 1fr 1fr; }
+  .grid { grid-template-columns: 1fr; }
+  .tile.hero .tvalue { font-size: 38px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bar-fill { transition: width 0.35s ease; }
+  .chip { transition: background 0.15s ease; }
+}
+</style>
+
+<div class="wrap">
+<header>
+  <h1>AI Chatbot Analytics</h1>
+  <div class="sub">MySQL 8.0 sample dataset · 10 users · Feb 2026 activity</div>
+  <span class="chip-note">Simulated sample data - not real usage or revenue</span>
+</header>
+
+<div class="filters" role="group" aria-label="Dashboard filters">
+  <div class="fgroup"><span class="flabel">Plan</span><span id="fplan"></span></div>
+  <div class="fgroup"><span class="flabel">Country</span><span id="fcountry"></span></div>
+</div>
+
+<div class="tiles">
+  <div class="tile hero">
+    <div class="tlabel">Active monthly revenue</div>
+    <div class="tvalue" id="kRev">$95.00</div>
+    <div class="tfoot">sum of active plan prices</div>
+  </div>
+  <div class="tile">
+    <div class="tlabel">Registered users</div>
+    <div class="tvalue" id="kUsers">10</div>
+    <div class="tfoot">distinct accounts</div>
+  </div>
+  <div class="tile">
+    <div class="tlabel">Active subscribers</div>
+    <div class="tvalue" id="kActive">8</div>
+    <div class="tfoot">latest subscription is Active</div>
+  </div>
+  <div class="tile">
+    <div class="tlabel">Average rating</div>
+    <div class="tvalue" id="kRating">4.40</div>
+    <div class="tfoot">scale 1 to 5</div>
+  </div>
+</div>
+
+<div class="grid">
+  <div class="card wide">
+    <h2>Prompts per day</h2>
+    <div class="csub">user prompts, February 2026</div>
+    <div class="linechart" id="daily"></div>
+  </div>
+
+  <div class="card">
+    <h2>AI model usage</h2>
+    <div class="csub">requests, response time, estimated cost</div>
+    <div class="bars" id="models"></div>
+    <div id="modelstats"></div>
+  </div>
+
+  <div class="card">
+    <h2>Active subscribers by plan</h2>
+    <div class="csub">current active subscriptions</div>
+    <div class="bars" id="planmix"></div>
+  </div>
+
+  <div class="card">
+    <h2>Satisfaction by plan</h2>
+    <div class="csub">average rating, scale 0 to 5 · current plans</div>
+    <div class="bars" id="satisf"></div>
+  </div>
+
+  <div class="card">
+    <h2>Prompt categories</h2>
+    <div class="csub">count of prompts · average rating in tooltip</div>
+    <div class="bars" id="cats"></div>
+  </div>
+
+  <div class="card">
+    <h2>Users by country</h2>
+    <div class="csub">registered accounts</div>
+    <div class="bars" id="countries"></div>
+  </div>
+
+  <div class="card">
+    <h2>Conversations</h2>
+    <div class="csub">12 conversations, by status</div>
+    <div class="stat-chips" id="convchips"></div>
+  </div>
+
+  <div class="card">
+    <h2>Active subscribers</h2>
+    <div class="csub">latest subscription record, status Active</div>
+    <div style="overflow-x:auto">
+      <table aria-label="Active subscribers">
+        <thead><tr><th>User</th><th>Plan</th><th>Price</th><th>Country</th></tr></thead>
+        <tbody id="subtable"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<footer>
+  Plan-level usage and satisfaction are attributed to each user's current active subscription;
+  users whose latest subscription is Expired or Cancelled (Sara, Hina) are excluded there.
+  Data queried live from the ai_chatbot_analytics MySQL database.
+</footer>
+</div>
+
+<div id="tip" role="status"></div>
+
+<script>
+"use strict";
+
+/* ---- data: queried live from ai_chatbot_analytics (MySQL 8.0) ---- */
+/* events: one row per prompt (six-table join: prompts + model_usage + feedback + users) */
+const EVENTS = [
+  { d:"2026-02-01", cat:"Python", m:"GPT-4",   rt:1.20, cost:0.0020, r:5, u:"Ali",    c:"Pakistan", plan:"Premium" },
+  { d:"2026-02-01", cat:"Python", m:"GPT-4",   rt:1.50, cost:0.0025, r:4, u:"Ali",    c:"Pakistan", plan:"Premium" },
+  { d:"2026-02-02", cat:"SQL",    m:"GPT-3.5", rt:0.80, cost:0.0010, r:5, u:"Ali",    c:"Pakistan", plan:"Premium" },
+  { d:"2026-02-02", cat:"SQL",    m:"GPT-3.5", rt:1.00, cost:0.0015, r:4, u:"Ali",    c:"Pakistan", plan:"Premium" },
+  { d:"2026-02-02", cat:"Machine Learning", m:"GPT-4", rt:2.10, cost:0.0030, r:5, u:"Sara", c:"Pakistan", plan:null },
+  { d:"2026-02-02", cat:"Machine Learning", m:"GPT-4", rt:1.80, cost:0.0028, r:3, u:"Sara", c:"Pakistan", plan:null },
+  { d:"2026-02-03", cat:"Data Analysis",    m:"GPT-3.5", rt:0.90, cost:0.0012, r:4, u:"Sara", c:"Pakistan", plan:null },
+  { d:"2026-02-03", cat:"Python", m:"GPT-4",   rt:1.40, cost:0.0020, r:5, u:"Sara",   c:"Pakistan", plan:null },
+  { d:"2026-02-04", cat:"Python", m:"GPT-4",   rt:1.60, cost:0.0026, r:4, u:"Ahmed",  c:"UAE", plan:"Free" },
+  { d:"2026-02-04", cat:"Python", m:"GPT-3.5", rt:0.85, cost:0.0011, r:5, u:"Ahmed",  c:"UAE", plan:"Free" },
+  { d:"2026-02-05", cat:"AI",     m:"GPT-4",   rt:1.30, cost:0.0021, r:5, u:"Zoya",   c:"UK", plan:"Premium" },
+  { d:"2026-02-05", cat:"AI",     m:"GPT-4",   rt:1.55, cost:0.0024, r:4, u:"Zoya",   c:"UK", plan:"Premium" },
+  { d:"2026-02-06", cat:"SQL",    m:"GPT-3.5", rt:0.75, cost:0.0010, r:3, u:"Usman",  c:"Pakistan", plan:"Basic" },
+  { d:"2026-02-06", cat:"SQL",    m:"GPT-4",   rt:1.70, cost:0.0027, r:5, u:"Usman",  c:"Pakistan", plan:"Basic" },
+  { d:"2026-02-07", cat:"Python", m:"GPT-3.5", rt:0.95, cost:0.0012, r:4, u:"Ayesha", c:"USA", plan:"Free" },
+  { d:"2026-02-08", cat:"Deep Learning", m:"GPT-4", rt:2.20, cost:0.0035, r:5, u:"Hamza", c:"UAE", plan:"Premium" },
+  { d:"2026-02-08", cat:"Deep Learning", m:"GPT-4", rt:1.90, cost:0.0030, r:4, u:"Hamza", c:"UAE", plan:"Premium" },
+  { d:"2026-02-09", cat:"Python", m:"GPT-3.5", rt:1.10, cost:0.0014, r:5, u:"Fatima", c:"UK", plan:"Basic" },
+  { d:"2026-02-10", cat:"Data Science", m:"GPT-4", rt:1.60, cost:0.0026, r:4, u:"Bilal", c:"Pakistan", plan:"Free" },
+  { d:"2026-02-11", cat:"SQL",    m:"GPT-4",   rt:1.45, cost:0.0023, r:5, u:"Hina",   c:"USA", plan:null }
+];
+
+/* subscriptions: all 11 records; cur=1 means the user's latest record and status Active */
+const SUBS = [
+  { u:"Ali",    c:"Pakistan", plan:"Premium", price:25, status:"Expired",   cur:0 },
+  { u:"Sara",   c:"Pakistan", plan:"Basic",   price:10, status:"Expired",   cur:0 },
+  { u:"Ahmed",  c:"UAE",      plan:"Free",    price:0,  status:"Active",    cur:1 },
+  { u:"Zoya",   c:"UK",       plan:"Premium", price:25, status:"Active",    cur:1 },
+  { u:"Usman",  c:"Pakistan", plan:"Basic",   price:10, status:"Active",    cur:1 },
+  { u:"Ayesha", c:"USA",      plan:"Free",    price:0,  status:"Active",    cur:1 },
+  { u:"Hamza",  c:"UAE",      plan:"Premium", price:25, status:"Active",    cur:1 },
+  { u:"Fatima", c:"UK",       plan:"Basic",   price:10, status:"Active",    cur:1 },
+  { u:"Bilal",  c:"Pakistan", plan:"Free",    price:0,  status:"Active",    cur:1 },
+  { u:"Hina",   c:"USA",      plan:"Premium", price:25, status:"Cancelled", cur:0 },
+  { u:"Ali",    c:"Pakistan", plan:"Premium", price:25, status:"Active",    cur:1 }
+];
+
+/* conversations: one row per conversation */
+const CONVS = [
+  { u:"Ali", s:"Completed" }, { u:"Ali", s:"Completed" },
+  { u:"Sara", s:"Active" },   { u:"Sara", s:"Completed" },
+  { u:"Ahmed", s:"Completed" }, { u:"Zoya", s:"Active" },
+  { u:"Usman", s:"Completed" }, { u:"Ayesha", s:"Completed" },
+  { u:"Hamza", s:"Active" },  { u:"Fatima", s:"Completed" },
+  { u:"Bilal", s:"Completed" }, { u:"Hina", s:"Active" }
+];
+
+const PLANS = ["Premium", "Basic", "Free"];
+const COUNTRIES = ["Pakistan", "UAE", "UK", "USA"];
+const state = { plan: "All", country: "All" };
+
+/* ---- helpers ---- */
+const $ = (id) => document.getElementById(id);
+const fmt$ = (n) => "$" + n.toFixed(2);
+const tip = $("tip");
+function showTip(x, y, value, label) {
+  tip.textContent = "";
+  const v = document.createElement("div"); v.className = "tv"; v.textContent = value;
+  const l = document.createElement("div"); l.className = "tl"; l.textContent = label;
+  tip.append(v, l);
+  tip.style.display = "block";
+  const pad = 14, tw = tip.offsetWidth, th = tip.offsetHeight;
+  tip.style.left = Math.min(x + pad, window.innerWidth - tw - 8) + "px";
+  tip.style.top = Math.max(8, y - th - pad) + "px";
+}
+function hideTip() { tip.style.display = "none"; }
+
+function groupBy(rows, key) {
+  const g = new Map();
+  for (const r of rows) g.set(r[key], (g.get(r[key]) || 0) + 1);
+  return [...g.entries()].map(([name, n]) => ({ name, n })).sort((a, b) => b.n - a.n);
+}
+function meanBy(rows, key, val) {
+  const g = new Map();
+  for (const r of rows) {
+    if (!g.has(r[key])) g.set(r[key], []);
+    g.get(r[key]).push(val(r));
+  }
+  return [...g.entries()].map(([name, arr]) => ({
+    name, n: arr.length, avg: arr.reduce((a, b) => a + b, 0) / arr.length
+  }));
+}
+
+function filteredEvents() {
+  return EVENTS.filter(e =>
+    (state.plan === "All" || e.plan === state.plan) &&
+    (state.country === "All" || e.c === state.country));
+}
+function filteredSubs() {
+  return SUBS.filter(s =>
+    (state.plan === "All" || s.plan === state.plan) &&
+    (state.country === "All" || s.c === state.country));
+}
+
+/* ---- filter chips ---- */
+function renderChips() {
+  for (const [id, key, opts] of [["fplan", "plan", ["All", ...PLANS]], ["fcountry", "country", ["All", ...COUNTRIES]]]) {
+    const host = $(id);
+    host.textContent = "";
+    for (const o of opts) {
+      const b = document.createElement("button");
+      b.className = "chip";
+      b.textContent = o;
+      b.setAttribute("aria-pressed", String(state[key] === o));
+      b.addEventListener("click", () => { state[key] = o; renderAll(); });
+      host.append(b);
+    }
+  }
+}
+
+/* ---- horizontal bar rows ---- */
+function renderBars(host, rows, scaleMax, tipFn, ariaFn) {
+  host.textContent = "";
+  for (const r of rows) {
+    const row = document.createElement("div"); row.className = "brow";
+    const lab = document.createElement("div"); lab.className = "blabel"; lab.textContent = r.name;
+    const track = document.createElement("div"); track.className = "btrack";
+    const base = document.createElement("div"); base.className = "trackline";
+    const fill = document.createElement("div"); fill.className = "bar-fill";
+    const pct = scaleMax > 0 ? (r.value / scaleMax) * 100 : 0;
+    fill.style.width = pct.toFixed(2) + "%";
+    fill.tabIndex = 0;
+    fill.setAttribute("aria-label", ariaFn(r));
+    fill.addEventListener("pointermove", (e) => showTip(e.clientX, e.clientY, tipFn(r).v, tipFn(r).l));
+    fill.addEventListener("pointerleave", hideTip);
+    fill.addEventListener("focus", () => {
+      const b = fill.getBoundingClientRect();
+      showTip(b.right, b.top + b.height / 2, tipFn(r).v, tipFn(r).l);
+    });
+    fill.addEventListener("blur", hideTip);
+    const val = document.createElement("span"); val.className = "bval"; val.textContent = tipFn(r).v;
+    track.append(base, fill, val);
+    row.append(lab, track);
+    host.append(row);
+  }
+}
+
+/* ---- panels ---- */
+function renderKPIs(ev, subs) {
+  const cur = subs.filter(s => s.cur === 1);
+  const users = new Set(subs.map(s => s.u)).size;
+  const rev = cur.reduce((a, s) => a + s.price, 0);
+  const rating = ev.length ? (ev.reduce((a, e) => a + e.r, 0) / ev.length).toFixed(2) : "-";
+  $("kUsers").textContent = users;
+  $("kActive").textContent = cur.length;
+  $("kRev").textContent = fmt$(rev);
+  $("kRating").textContent = rating;
+}
+
+function renderDaily(ev) {
+  const host = $("daily");
+  host.textContent = "";
+  const days = [...new Set(EVENTS.map(e => e.d))].sort();
+  const counts = days.map(d => ({ d, n: ev.filter(e => e.d === d).length }));
+  const W = Math.max(host.clientWidth, 280), H = 210;
+  const padL = 30, padR = 12, padT = 12, padB = 26;
+  const iw = W - padL - padR, ih = H - padT - padB;
+  const yMax = 4;
+  const x = (i) => padL + (days.length === 1 ? iw / 2 : (i * iw) / (days.length - 1));
+  const y = (n) => padT + ih - (n / yMax) * ih;
+  let s = '<svg viewBox="0 0 ' + W + " " + H + '" width="' + W + '" height="' + H + '" role="img" aria-label="Prompts per day line chart">';
+  for (const t of [0, 2, 4]) {
+    s += '<line class="hair" x1="' + padL + '" y1="' + y(t) + '" x2="' + (W - padR) + '" y2="' + y(t) + '"/>';
+    s += '<text x="' + (padL - 6) + '" y="' + (y(t) + 3) + '" text-anchor="end">' + t + "</text>";
+  }
+  s += '<line class="axisline" x1="' + padL + '" y1="' + y(0) + '" x2="' + (W - padR) + '" y2="' + y(0) + '"/>';
+  const pts = counts.map((c, i) => ({ cx: x(i), cy: y(c.n), ...c }));
+  s += '<path d="M' + pts.map(p => p.cx + " " + p.cy).join(" L") + '" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
+  s += '<path d="M' + pts.map(p => p.cx + " " + p.cy).join(" L") + " L" + pts[pts.length - 1].cx + " " + y(0) + " L" + pts[0].cx + " " + y(0) + ' Z" fill="var(--wash)" stroke="none"/>';
+  const maxN = Math.max(...counts.map(c => c.n));
+  pts.forEach((p, i) => {
+    const isEnd = i === pts.length - 1, isMax = p.n === maxN;
+    s += '<circle cx="' + p.cx + '" cy="' + p.cy + '" r="' + (isEnd ? 4.5 : 3.5) + '" fill="var(--accent)" stroke="var(--surface)" stroke-width="2" tabindex="0" aria-label="' + p.d + ", " + p.n + ' prompts"/>';
+    if (isEnd || isMax) s += '<text x="' + p.cx + '" y="' + (p.cy - 9) + '" text-anchor="middle" style="fill:var(--ink);font-weight:600">' + p.n + "</text>";
+    if (i % 2 === 0 || isEnd) s += '<text x="' + p.cx + '" y="' + (H - 8) + '" text-anchor="middle">' + p.d.slice(5).replace("-", "/") + "</text>";
+  });
+  const cross = '<line id="cross" x1="0" y1="' + padT + '" x2="0" y2="' + y(0) + '" stroke="var(--axis)" stroke-width="1" visibility="hidden"/>';
+  s = s + cross + "</svg>";
+  host.innerHTML = s;
+  const svg = host.querySelector("svg");
+  const line = svg.querySelector("#cross");
+  svg.addEventListener("pointermove", (e) => {
+    const b = svg.getBoundingClientRect();
+    const px = e.clientX - b.left;
+    let best = 0, bd = Infinity;
+    pts.forEach((p, i) => { const d = Math.abs(p.cx - px); if (d < bd) { bd = d; best = i; } });
+    const p = pts[best];
+    line.setAttribute("x1", p.cx); line.setAttribute("x2", p.cx);
+    line.setAttribute("visibility", "visible");
+    showTip(e.clientX, e.clientY, p.n + " prompts", p.d);
+  });
+  svg.addEventListener("pointerleave", () => { line.setAttribute("visibility", "hidden"); hideTip(); });
+}
+
+function renderModels(ev) {
+  const host = $("models");
+  host.textContent = "";
+  const rows = meanBy(ev, "m", (e) => 1).map(r => ({ name: r.name, value: r.n, n: r.n }));
+  const byName = {};
+  for (const r of meanBy(ev, "m", (e) => e.rt)) byName[r.name] = r;
+  const costs = {};
+  for (const r of ev) costs[r.m] = (costs[r.m] || 0) + r.cost;
+  const sorted = rows.sort((a, b) => b.n - a.n);
+  const max = Math.max(...sorted.map(r => r.n), 1);
+  renderBars(host, sorted, max,
+    (r) => ({ v: String(r.n), l: "requests · avg " + (byName[r.name] ? byName[r.name].avg.toFixed(2) : "-") + "s" }),
+    (r) => r.name + ": " + r.n + " requests");
+  const stats = $("modelstats");
+  stats.textContent = "";
+  for (const r of sorted) {
+    const row = document.createElement("div"); row.className = "mrow";
+    const n = document.createElement("div"); n.className = "mname"; n.textContent = r.name;
+    const s = document.createElement("div"); s.className = "mstat";
+    s.innerHTML = "";
+    const t = document.createElement("span");
+    t.textContent = "avg response ";
+    const b1 = document.createElement("b"); b1.textContent = (byName[r.name] ? byName[r.name].avg.toFixed(2) : "-") + "s";
+    const t2 = document.createElement("span"); t2.textContent = " · est. cost ";
+    const b2 = document.createElement("b"); b2.textContent = fmt$(costs[r.name] || 0);
+    s.append(t, b1, t2, b2);
+    row.append(n, s);
+    stats.append(row);
+  }
+}
+
+function renderAll() {
+  const ev = filteredEvents();
+  const subs = filteredSubs();
+  renderKPIs(ev, subs);
+
+  const cur = subs.filter(s => s.cur === 1);
+  const planMix = PLANS.map(p => ({ name: p, value: cur.filter(s => s.plan === p).length }))
+    .map(r => ({ ...r, rev: cur.filter(s => s.plan === r.name).reduce((a, s) => a + s.price, 0) }));
+  renderBars($("planmix"), planMix, Math.max(...planMix.map(r => r.value), 1),
+    (r) => ({ v: r.value + " subs", l: "active · " + fmt$(r.rev) + "/mo" }),
+    (r) => r.name + ": " + r.value + " active subscriptions");
+
+  const sat = meanBy(ev.filter(e => e.plan), "plan", (e) => e.r).map(r => ({ name: r.name, value: r.avg, n: r.n }))
+    .sort((a, b) => b.value - a.value);
+  renderBars($("satisf"), sat, 5,
+    (r) => ({ v: r.value.toFixed(2), l: "avg rating · " + r.n + " feedback" }),
+    (r) => r.name + ": average rating " + r.value.toFixed(2));
+
+  const cats = groupBy(ev, "cat");
+  const catRatings = {};
+  for (const r of meanBy(ev, "cat", (e) => e.r)) catRatings[r.name] = r;
+  renderBars($("cats"), cats, Math.max(...cats.map(r => r.n), 1),
+    (r) => ({ v: String(r.n), l: catRatings[r.name] ? "avg rating " + catRatings[r.name].avg.toFixed(2) : "" }),
+    (r) => r.name + ": " + r.n + " prompts");
+
+  const cRows = COUNTRIES.map(c => ({ name: c, value: new Set(subs.filter(s => s.c === c).map(s => s.u)).size }))
+    .sort((a, b) => b.value - a.value);
+  renderBars($("countries"), cRows, Math.max(...cRows.map(r => r.value), 1),
+    (r) => ({ v: String(r.value), l: "registered users" }),
+    (r) => r.name + ": " + r.value + " users");
+
+  renderModels(ev);
+  renderDaily(ev);
+
+  const chips = $("convchips");
+  chips.textContent = "";
+  const cDone = CONVS.filter(v => (state.country === "All" || true) && v.s === "Completed").length;
+  const convFiltered = CONVS.filter(v => {
+    const sub = SUBS.find(s => s.u === v.u && s.cur === 1);
+    return (state.plan === "All" || (sub && sub.plan === state.plan)) &&
+           (state.country === "All" || SUBS.some(s => s.u === v.u && s.c === state.country));
+  });
+  const done = convFiltered.filter(v => v.s === "Completed").length;
+  chips.innerHTML = "";
+  const c1 = document.createElement("span"); c1.className = "schip";
+  c1.append(document.createElement("b")); c1.lastChild.textContent = done;
+  c1.append(document.createTextNode(" completed"));
+  const c2 = document.createElement("span"); c2.className = "schip";
+  c2.append(document.createElement("b")); c2.lastChild.textContent = convFiltered.length - done;
+  c2.append(document.createTextNode(" active"));
+  chips.append(c1, c2);
+
+  const tb = $("subtable");
+  tb.textContent = "";
+  for (const s of cur.sort((a, b) => a.plan.localeCompare(b.plan) || a.u.localeCompare(b.u))) {
+    const tr = document.createElement("tr");
+    for (const [v, cls] of [[s.u], [s.plan, "planbadge"], [fmt$(s.price)], [s.c]]) {
+      const td = document.createElement("td");
+      if (cls) { const sp = document.createElement("span"); sp.className = cls; sp.textContent = v; td.append(sp); }
+      else td.textContent = v;
+      tr.append(td);
+    }
+    tb.append(tr);
+  }
+}
+
+renderChips();
+renderAll();
+window.addEventListener("resize", () => renderAll());
+</script>

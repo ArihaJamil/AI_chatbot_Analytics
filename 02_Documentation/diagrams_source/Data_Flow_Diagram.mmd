@@ -1,0 +1,34 @@
+flowchart LR
+    subgraph OPS["Operational Data (six tables)"]
+        USERS[(users)]
+        CONV[(conversations)]
+        PROMPTS[(prompts)]
+        MODEL[(model_usage)]
+        FEED[(feedback)]
+        SUBS[(subscriptions)]
+    end
+
+    subgraph AN["Analytics Layer"]
+        USAGE["Usage and behaviour analytics"]
+        MODELPERF["AI model performance analytics"]
+        SATIS["Customer satisfaction analytics"]
+        SUBANA["Subscription and revenue analytics"]
+        BIZ["Overall business performance"]
+    end
+
+    USERS -->|"1:N starts"| CONV
+    CONV -->|"1:N contains"| PROMPTS
+    PROMPTS -->|"1:N generates"| MODEL
+    PROMPTS -->|"1:N receives"| FEED
+    USERS -->|"1:N writes"| FEED
+    USERS -->|"1:N purchases"| SUBS
+
+    PROMPTS -->|"categories and volumes"| USAGE
+    MODEL -->|"tokens, cost, response time"| MODELPERF
+    FEED -->|"ratings"| SATIS
+    SUBS -->|"plans, prices, status"| SUBANA
+    USERS -->|"activity levels"| USAGE
+    USAGE --> BIZ
+    MODELPERF --> BIZ
+    SATIS --> BIZ
+    SUBANA -->|"monthly revenue"| BIZ

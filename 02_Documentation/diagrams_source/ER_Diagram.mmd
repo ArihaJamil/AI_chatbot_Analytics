@@ -1,0 +1,63 @@
+erDiagram
+    users ||--o{ conversations : "starts"
+    users ||--o{ feedback : "writes"
+    users ||--o{ subscriptions : "purchases"
+    conversations ||--o{ prompts : "contains"
+    prompts ||--o{ model_usage : "generates"
+    prompts ||--o{ feedback : "receives"
+
+    users {
+        int user_id PK "AUTO_INCREMENT"
+        varchar username "NOT NULL"
+        varchar email UK "NOT NULL UNIQUE"
+        varchar country
+        date signup_date
+    }
+
+    conversations {
+        int conversation_id PK "AUTO_INCREMENT"
+        int user_id FK "NOT NULL"
+        datetime conversation_date
+        varchar conversation_title
+        varchar status
+    }
+
+    prompts {
+        int prompt_id PK "AUTO_INCREMENT"
+        int conversation_id FK "NOT NULL"
+        text prompt_text "NOT NULL"
+        varchar category
+        datetime prompt_date
+    }
+
+    model_usage {
+        int usage_id PK "AUTO_INCREMENT"
+        int prompt_id FK "NOT NULL"
+        varchar model_name
+        int input_tokens
+        int output_tokens
+        decimal response_time_seconds
+        decimal estimated_cost
+    }
+
+    feedback {
+        int feedback_id PK "AUTO_INCREMENT"
+        int prompt_id FK "NOT NULL"
+        int user_id FK "NOT NULL"
+        int rating "CHECK 1 to 5"
+        varchar comments
+        date feedback_date
+    }
+
+    subscriptions {
+        int subscription_id PK "AUTO_INCREMENT"
+        int user_id FK "NOT NULL"
+        varchar plan_name "NOT NULL"
+        decimal monthly_price "CHECK >= 0"
+        int monthly_prompt_limit "CHECK >= 0"
+        boolean premium_model_access
+        boolean priority_support
+        date start_date "NOT NULL"
+        date end_date "NULL = ongoing"
+        varchar status "Active Expired Cancelled"
+    }

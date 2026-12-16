@@ -1,0 +1,23 @@
+erDiagram
+    users ||--o{ subscriptions : "has over time"
+
+    users {
+        int user_id PK "AUTO_INCREMENT"
+        varchar username "NOT NULL"
+        varchar email UK "NOT NULL UNIQUE"
+        varchar country
+        date signup_date
+    }
+
+    subscriptions {
+        int subscription_id PK "AUTO_INCREMENT"
+        int user_id FK "NOT NULL"
+        varchar plan_name "Free Basic Premium"
+        decimal monthly_price "CHECK >= 0"
+        int monthly_prompt_limit "CHECK >= 0"
+        boolean premium_model_access
+        boolean priority_support
+        date start_date "NOT NULL"
+        date end_date "NULL = ongoing"
+        varchar status "Active Expired Cancelled"
+    }
